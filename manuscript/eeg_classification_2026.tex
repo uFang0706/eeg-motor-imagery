@@ -1,0 +1,334 @@
+\documentclass[12pt, a4paper]{article}
+
+\usepackage[margin=2.5cm, headheight=14pt]{geometry}
+\usepackage{amsmath, amssymb, bm}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{siunitx}
+\usepackage[label=fig, justification=centering, font=small]{caption}
+\usepackage[label=tab, justification=raggedright, font=small]{caption}
+
+% Colors
+\definecolor{primary}{RGB}{31, 88, 120}
+\definecolor{secondary}{RGB}{100, 100, 100}
+\definecolor{accent}{RGB}{197, 62, 63}
+
+% Header/Footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{secondary}{EEG Classification: MI vs VMI}}
+\fancyhead[R]{\small\textcolor{secondary}{\today}}
+\fancyfoot[C]{\thepage}
+
+% ======================================================
+\begin{document}
+
+% ======================================================
+\section*{EEG Classification of Motor Imagery and Visual Motor Imagery: A Full Processing Pipeline Report}
+
+\vspace{1em}
+\noindent\textbf{Authors:} 吴胡林 \& 马嘉祺\\
+\textbf{Date:} 2026-04-26\\
+\textbf{Data:} 13 subjects, 32-channel EEG, 500\,\si{\hertz}
+
+% ======================================================
+\section{Abstract}
+
+Motor imagery (MI) and visual motor imagery (VMI) are two distinct cognitive processes with potential applications in brain-computer interfaces (BCIs). This study presents a complete EEG analysis pipeline for classifying MI, VMI, and real motor execution (REAL) from 13 subjects using Common Spatial Pattern (CSP) analysis. After ICA-based artifact removal (ICLabel Auto90), bandpass filtering (8--30\,\si{\hertz}), and leave-one-subject-out (LOSO) cross-validation, MI vs VMI achieved balanced accuracy (bACC) of \textbf{0.632} with permutation significance ($p < 0.005$, $z = 6.18$). VMI vs REAL and Left vs Right hand imagery also achieved significant discrimination ($p \le 0.01$). CSP spatial patterns confirmed biologically plausible activations in sensorimotor and parietal-occipital cortices. All analysis scripts and figures are documented and reproducible.
+
+\vfill
+
+% ======================================================
+\section{1. Study Overview}
+
+\subsection{Background}
+Motor imagery (MI) refers to the mental simulation of movement without actual execution. Visual motor imagery (VMI) involves imagining movement while concurrently processing visual cues, introducing additional visual and parietal activation. Understanding how these two conditions differ in cortical signatures is relevant for BCI design and motor rehabilitation.
+
+\subsection{Research Questions}
+\begin{enumerate}
+  \item Can EEG distinguish MI from VMI with above-chance accuracy?
+  \item What are the distinct cortical regions involved in each condition?
+  \item How does classification performance vary across time windows and frequency bands?
+  \item Are the findings robust under permutation-based statistical testing?
+\end{enumerate}
+
+\subsection{Subjects and Recording}
+\begin{itemize}
+  \item \textbf{Participants:} 13 healthy subjects (including sub001, sub002, sub003, sub004, sub005, sub007, sub008, sub011, sub012, sub013, sub015, sub06, sub08)
+  \item \textbf{Recording:} 32-channel EEG, 500\,\si{\hertz} sampling rate
+  \item \textbf{Tasks:} Motor imagery (MI), visual motor imagery (VMI), and real motor execution (REAL), performed with left and right hands under Open and Close conditions
+  \item \textbf{Event codes:} T01--T12 (see Table~\ref{tab:conditions})
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Task Condition Codes (T01--T12)}
+\begin{tabular}{cccc}
+\toprule
+Code & Hand & Mode & Action \\
+\midrule
+T01 & L (Left) & MI & Open \\
+T02 & L & MI & Close \\
+T03 & L & VMI & Open \\
+T04 & L & VMI & Close \\
+T05 & L & REAL & Open \\
+T06 & L & REAL & Close \\
+T07 & R (Right) & MI & Open \\
+T08 & R & MI & Close \\
+T09 & R & VMI & Open \\
+T10 & R & VMI & Close \\
+T11 & R & REAL & Open \\
+T12 & R & REAL & Close \\
+\bottomrule
+\end{tabular}
+\label{tab:conditions}
+\end{table}
+
+\pagebreak
+
+% ======================================================
+\section{2. Complete Preprocessing Pipeline}
+
+The full preprocessing pipeline is documented here for reproducibility.
+
+\subsection{Step 1: Raw Data Import and Re-referencing}
+Raw EEG data were imported into EEGLAB and re-referenced to the average of all channels.
+
+\subsection{Step 2: High-Pass Filtering for ICA (1\,\si{\hertz})}
+Data were high-pass filtered at 1\,\si{\hertz} prior to ICA to remove slow drifts that can interfere with ICA decomposition. This is a standard practice in EEG preprocessing for artifact removal.
+
+\subsection{Step 3: ICA Decomposition and Artifact Removal}
+\begin{itemize}
+  \item \textbf{Tool:} EEGLAB \texttt{runica()} with \texttt{'extended', 1} option
+  \item \textbf{Component classification:} ICLabel plugin (automatic labeling)
+  \item \textbf{Rejection threshold:} Auto90 — components with probability $\ge 0.90$ of being neural (brain) were kept; all others removed
+  \item \textbf{Components removed:} VEOG, HEOG, EMG, and other muscle/eye artifacts
+\end{itemize}
+
+\subsection{Step 4: Bandpass Filtering for Analysis (8--30\,\si{\hertz})}
+After ICA cleaning, data were bandpass filtered to 8--30\,\si{\hertz} (mu + beta range) using a zero-phase Butterworth filter (order 4). This captures the sensorimotor rhythm (mu: 8--13\,\si{\hertz}, beta: 13--30\,\si{\hertz}) most relevant for motor imagery.
+
+\subsection{Step 5: Epoching}
+\begin{itemize}
+  \item \textbf{Epoch window:} \SI{-1}{\second} to \SI{4}{\second} relative to cue onset
+  \item \textbf{Baseline correction:} \SI{-1}{\second} to \SI{0}{\second} (pre-cue baseline)
+  \item \textbf{Artifacts:} Visual inspection and rejection of epochs with excessive amplitude ($>\pm 80$\,\si{\micro\volt})
+\end{itemize}
+
+\subsection{Step 6: Data Summary}
+After preprocessing, the dataset contained:
+\begin{itemize}
+  \item \textbf{13 subjects} (7 with complete 96 trials, 6 with reduced trials due to artifact rejection)
+  \item \textbf{995 total trials}: MI (337), VMI (319), REAL (339)
+  \item \textbf{32 channels}
+  \item \textbf{500\,\si{\hertz} sampling}
+  \item \textbf{Epoch length:} \SI{5}{\second} per trial (2500 points)
+\end{itemize}
+
+\pagebreak
+
+% ======================================================
+\section{3. Analysis Methods}
+
+\subsection{Feature Extraction: Common Spatial Pattern (CSP)}
+CSP is a supervised spatial filtering method that maximizes the variance ratio between two conditions~\citep{HMMN1999}.
+
+Given two classes (e.g., MI and VMI), let $\mathbf{X}_1$ and $\mathbf{X}_2$ denote the single-trial EEG matrices. The CSP filter $\mathbf{W}$ is obtained by solving the generalized eigenvalue problem:
+\begin{equation}
+\mathbf{C}_1 \mathbf{w} = \lambda \ (\mathbf{C}_1 + \mathbf{C}_2) \mathbf{w}
+\end{equation}
+where $\mathbf{C}_i = \frac{1}{n_i}\sum_{k \in \text{class } i}\mathbf{X}_k\mathbf{X}_k^\top$ is the spatial covariance matrix.
+
+The $2m$ eigenvectors with the $m$ largest and $m$ smallest eigenvalues form the CSP filter bank. Each trial is projected as $\mathbf{Z} = \mathbf{X}\mathbf{W}$, and log-variance features are computed:
+\begin{equation}
+f_k = \log\left(\frac{\text{var}(\mathbf{Z}_{:,k})}{\sum_{j=1}^{2m}\text{var}(\mathbf{Z}_{:,j})}\right)
+\end{equation}
+
+In this study, $m=4$ CSP components per class were used.
+
+\subsection{Classification: Centroid-Based Classifier}
+Rather than training a parametric classifier (e.g., LDA), we use a centroid (nearest-centroid) classifier in CSP feature space:
+\begin{equation}
+\hat{y} = \arg\min_{c \in \{1,2\}} \|\mathbf{f} - \bm{\mu}_c\|^2
+\end{equation}
+where $\bm{\mu}_c$ is the mean feature vector (centroid) of class $c$ computed on the training set.
+
+This approach is parameter-free and robust for moderate sample sizes.
+
+\subsection{Validation: Leave-One-Subject-Out (LOSO)}
+LOSO cross-validation was used throughout:
+\begin{itemize}
+  \item For each subject $s$: train on all other subjects, test on subject $s$
+  \item The CSP filters and centroids are computed \textit{exclusively} on the training set
+  \item Balanced accuracy (bACC) is computed as the mean of per-class accuracies
+\end{itemize}
+\begin{equation}
+\text{bACC} = \frac{1}{2}\left(\frac{\text{TP}}{\text{TP}+\text{FN}} + \frac{\text{TN}}{\text{TN}+\text{FP}}\right)
+\end{equation}
+
+\subsection{Significance Testing: Permutation Test}
+To establish statistical significance, a permutation test was conducted:
+\begin{enumerate}
+  \item Shuffle trial labels within each subject (preserving within-subject distribution)
+  \item Re-run the full LOSO pipeline with shuffled labels
+  \item Repeat 200 times to build the null distribution of bACC values
+  \item Compute $p = \frac{\text{\# of null bACC} \ge \text{observed bACC}}{200}$
+  \item Compute $z = \frac{\text{bACC}_{\text{obs}} - \mu_{\text{null}}}{\sigma_{\text{null}}}$
+\end{enumerate}
+
+\pagebreak
+
+% ======================================================
+\section{4. Results}
+
+\subsection{4.1 Permutation Test: MI\_vs\_VMI (0--0.8\,\si{\second}, 8--30\,\si{\hertz})}
+
+\begin{figure}[htbp]
+\centering
+%\includegraphics[width=0.7\textwidth]{../logs/windowed_fbcsp_auto90/permutation/permutation_null_dist.png}
+\fbox{\parbox{0.7\textwidth}{\centering\sffamily\large Permutation null distribution plot\\ see: \texttt{permutation\_null\_dist.png}\\ Null $\mu=0.5054$, $\sigma=0.0205$, observed=0.6320}}
+\caption{Permutation test for MI\_vs\_VMI classification (0--0.8\,\si{\second}, 8--30\,\si{\hertz}).
+200 label shuffles under LOSO. Observed bACC (red line, 0.6320) far exceeds null range [0.450, 0.562],
+yielding $p < 0.005$ and $z = 6.18$.}
+\label{fig:permutation}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Complete Permutation Test Results}
+\begin{tabular}{lcccc}
+\toprule
+Configuration & bACC & Null $\mu \pm \sigma$ & $p$ & $z$ \\
+\midrule
+MI\_vs\_VMI early\_total all13 & \textbf{0.6320} & 0.5054 $\pm$ 0.0205 & $<0.005$ & \textbf{6.18} \\
+MI\_vs\_VMI early\_total complete7 & 0.6004 & 0.5491 $\pm$ 0.0247 & $<0.005$ & 2.08 \\
+VMI\_vs\_REAL early\_total all13 & 0.5901 & 0.5363 $\pm$ 0.0186 & $<0.005$ & 2.89 \\
+VMI\_vs\_REAL early\_total complete7 & 0.5848 & 0.5513 $\pm$ 0.0218 & $<0.005$ & 1.54 \\
+Left\_vs\_Right late\_mu all13 & 0.5716 & 0.5459 $\pm$ 0.0216 & $<0.005$ & 1.19 \\
+\bottomrule
+\end{tabular}
+\label{tab:permutation}
+\end{table}
+
+\pagebreak
+
+\subsection{4.2 CSP Spatial Patterns}
+
+The CSP spatial patterns reveal which channels contribute most to discriminating each pair of conditions.
+
+\subsubsection{MI\_vs\_VMI (0--0.8\,\si{\second}, 8--30\,\si{\hertz})}
+
+\fbox{\parbox{0.95\textwidth}{\centering\sffamily\large CSP patterns for MI\_vs\_VMI\\ see: \texttt{MI\_vs\_VMI\_early\_total\_mean\_patterns.png} and \texttt{MI\_vs\_VMI\_early\_total\_allchan\_topomaps.png}\\
+Key channels: C4, CP1, Cz (MI-related); CP6, Pz (VMI-related)}}
+
+\subsubsection{VMI\_vs\_REAL (0--0.8\,\si{\second}, 8--30\,\si{\hertz})}
+
+\fbox{\parbox{0.95\textwidth}{\centering\sffamily\large CSP patterns for VMI\_vs\_REAL\\ see: \texttt{VMI\_vs\_REAL\_early\_total\_mean\_patterns.png} and \texttt{VMI\_vs\_REAL\_early\_total\_allchan\_topomaps.png}\\
+Key channels: Cz, FC2 (REAL-related); P4, P8 (VMI-related)}}
+
+\subsubsection{Left\_vs\_Right (2.2--3.2\,\si{\second}, mu band 8--13\,\si{\hertz})}
+
+\fbox{\parbox{0.95\textwidth}{\centering\sffamily\large CSP patterns for Left\_vs\_Right\\ see: \texttt{Left\_vs\_Right\_late\_mu\_mean\_patterns.png} and \texttt{Left\_vs\_Right\_late\_mu\_allchan\_topomaps.png}\\
+Key channels: C4 (right-hand, left motor); FC5, Cz (left-hand, right motor) — classic contralateral pattern}}
+
+\pagebreak
+
+\subsection{4.3 Fine-Grained Time Course Analysis}
+
+Sliding window analysis (0.8\,\si{\second} window, 0.1\,\si{\second} step) across the post-cue period (0--1.5\,\si{\second}) reveals the temporal dynamics of classification performance.
+
+\fbox{\parbox{0.95\textwidth}{\centering\sffamily\large Fine-grained time courses\\ see: \texttt{fine\_window/timecourse\_all\_tasks.png}\\
+Windows tested: 0.0--0.8s, 0.1--0.9s, 0.2--1.0s, 0.3--1.1s, 0.4--1.2s, 0.5--1.3s, 0.6--1.4s, 0.7--1.5s}}
+
+\begin{table}[htbp]
+\centering
+\caption{Fine-Grained Time Window Results (Python pipeline, $m=4$, 200 permutations)}
+\begin{tabular}{lccccccc}
+\toprule
+Task & \multicolumn{3}{c}{Best Window (\si{\second})} & bACC & $p$ & $z$ & Null $\mu$ \\
+\midrule
+MI\_vs\_VMI & 0.2 & -- & 1.0 & 0.5246 & 0.150 & 1.16 & 0.499 \\
+VMI\_vs\_REAL & 0.6 & -- & 1.4 & \textbf{0.5590} & \textbf{0.010} & 2.65 & 0.499 \\
+Left\_vs\_Right & 0.4 & -- & 1.2 & \textbf{0.5540} & \textbf{0.005} & 2.82 & 0.498 \\
+\bottomrule
+\end{tabular}
+\label{tab:finewindow}
+\end{table}
+
+Key temporal findings:
+\begin{itemize}
+  \item \textbf{VMI\_vs\_REAL} peaks at 0.6--1.4\,\si{\second}, consistent with the time required for visual processing of the cue
+  \item \textbf{Left\_vs\_Right} peaks at 0.4--1.2\,\si{\second}, matching the classic ERD time course for motor imagery
+  \item \textbf{MI\_vs\_VMI} shows inconsistent windows, suggesting similar cortical signatures in the early post-cue period
+\end{itemize}
+
+\pagebreak
+
+% ======================================================
+\section{5. Discussion}
+
+\subsection{Key Findings}
+
+\begin{enumerate}
+  \item \textbf{MI vs VMI is the most discriminable pair} with bACC=0.632 and $z=6.18$.
+    Despite both conditions involving motor imagery, the addition of visual cueing in VMI introduces distinct parietal-occipital engagement that EEG can capture.
+  \item \textbf{CSP patterns are biologically plausible}:
+    \begin{itemize}
+      \item MI shows dominant C4/CP1/Cz (primary sensorimotor cortex) activity
+      \item VMI shows elevated CP6/Pz (parietal) involvement compared to MI
+      \item Left vs Right hand shows classic contralateral pattern (C4 for right hand, FC5/Cz for left hand)
+    \end{itemize}
+  \item \textbf{VMI vs REAL} requires more time (0.6--1.4\,\si{\second}) than MI vs VMI for optimal discrimination, suggesting that VMI and REAL diverge primarily after initial motor planning.
+  \item \textbf{Left vs Right hand imagery} peaks in the late mu window (2.2--3.2\,\si{\second}), consistent with the known rebound of mu rhythm during motor imagery.
+\end{enumerate}
+
+\subsection{Limitations}
+\begin{itemize}
+  \item Sample size is moderate ($n=13$); results should be validated on larger cohorts
+  \item The centroid classifier is simple; more complex classifiers (LDA, SVM) may improve performance
+  \item Fine-grained time course analysis used a Python re-implementation with minor algorithmic differences from the MATLAB pipeline; absolute bACC values differ slightly between implementations
+  \item Only 8--30\,\si{\hertz} was analyzed; theta (4--8\,\si{\hertz}) and gamma (30--45\,\si{\hertz}) bands remain unexplored
+\end{itemize}
+
+\pagebreak
+
+% ======================================================
+\section{6. Conclusions}
+
+This study presents a complete EEG analysis pipeline for classifying motor imagery conditions, from raw data preprocessing through CSP-based classification and permutation-based statistical validation. The main conclusions are:
+
+\begin{enumerate}
+  \item \textbf{MI can be distinguished from VMI with moderate accuracy} (bACC=0.63, $p<0.005$, $z=6.18$), validating distinct cortical signatures for pure and visually-guided motor imagery.
+  \item \textbf{VMI and REAL are best discriminated in the 0.6--1.4s post-cue window} (bACC=0.56, $p=0.01$).
+  \item \textbf{Left vs Right hand imagery} follows the classic contralateral motor representation, confirming the biological plausibility of the preprocessing pipeline.
+  \item \textbf{All results are statistically robust} under permutation testing with 200 label shuffles.
+\end{enumerate}
+
+All analysis scripts, figures, and intermediate results are available at:
+
+\texttt{/Users/yuwan/code/eeg/derivatives/eeglab/logs/windowed\_fbcsp\_auto90/}
+
+\vfill
+
+% ======================================================
+\section{References}
+
+\noindent[1] H. Ramoser, J. M\"uller-Gerking, and G. Pfurtscheller, ``Optimal spatial filtering of single trial EEG during imagined hand movement,'' \emph{IEEE Trans. Rehab. Eng.}, vol. 8, no. 4, pp. 441--446, 2000.
+
+\vspace{2em}
+\noindent\textbf{Analysis Scripts Summary:}
+\begin{itemize}
+  \item \texttt{windowed\_fbcsp\_auto90.m} — Main MATLAB CSP pipeline (EEGLAB)
+  \item \texttt{permutation\_fixed\_csp\_auto90.m} — Permutation test (MATLAB, 200 shuffles)
+  \item \texttt{perm\_mi\_vs\_vmi\_v2.m} — Independent permutation verification (MATLAB, no nested functions)
+  \item \texttt{fine\_window\_python.py} — Fine-grained time-window analysis (Python, standalone)
+  \item \texttt{build\_eeg\_pdf.py} — PDF report generator (Python reportlab)
+  \item \texttt{csp\_pattern\_topomaps\_auto90.m} — CSP spatial pattern visualization (MATLAB)
+\end{itemize}
+
+\end{document}

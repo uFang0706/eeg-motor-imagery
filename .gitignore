@@ -1,0 +1,129 @@
+# EEG data and derivatives (large binary files)
+derivatives/
+data/
+
+# BrainVision raw data
+*.eeg
+*.vhdr
+*.vmrk
+*.bdf
+*.edf
+
+# EEGLAB files
+*.set
+*.fdt
+
+# MATLAB data files (except scripts)
+*.mat
+!scripts/*.m
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# MATLAB temp
+*.asv
+*.m~
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temp/workspace
+*.bak
+*.tmp
+
+# Test data directory
+Test_data_verify/
+
+# Test and debug scripts
+scripts/test_*.py
+scripts/check_*.py
+scripts/compare_*.py
+scripts/debug_*.py
+scripts/verify_*.py
+scripts/diagnose_*.py
+scripts/demo_*.py
+scripts/*_debug*.py
+
+# Development scripts (not part of main pipeline)
+scripts/build_chinese_report.py
+scripts/build_chinese_report_v[2-6].py
+scripts/build_eeg_pdf*.py
+scripts/build_final_report.py
+scripts/build_fpdf2_report.py
+scripts/generate_analysis_pdf.py
+scripts/generate_eeglab_figures.py
+scripts/generate_eeglab_style_figures.py
+scripts/generate_figures.py
+scripts/generate_long_image.py
+scripts/generate_missing_figs.py
+scripts/generate_results_summary.py
+scripts/upload_*.py
+scripts/test_*.py
+scripts/erd_uv_check.py
+scripts/quick_erd_check.py
+scripts/diag_bp_windows.py
+scripts/left_vs_right_*.py
+scripts/lr_*.py
+scripts/spectrogram_analysis.py
+scripts/theta_band_analysis.py
+scripts/subject_clustering.py
+scripts/poor_performer_analysis.py
+scripts/commonality_analysis.py
+scripts/mu_beta_band_comparison.py
+scripts/vmi_open_close_analysis.py
+scripts/analysis_*.py
+
+# Old reports — keep only v25
+manuscript/eeg_analysis_FangYu_v[1-9].pdf
+manuscript/eeg_analysis_FangYu_v1[0-9].pdf
+manuscript/eeg_analysis_FangYu_v2[0-4].pdf
+manuscript/eeg_analysis_FangYu_Complete.pdf
+manuscript/eeg_analysis_FangYu_Final.pdf
+manuscript/eeg_analysis_FangYu_fpdf2.pdf
+manuscript/eeg_analysis_FangYu_*.pdf
+manuscript/eeg_analysis_report_2026.pdf
+manuscript/eeg_classification_2026.pdf
+manuscript/eeg_classification_FangYu.pdf
+manuscript/eeg_classification_FangYu_topomaps.pdf
+manuscript/eeg_classification_full_report.pdf
+
+# Keep these specific files
+!manuscript/eeg_analysis_FangYu_v25.pdf
+!manuscript/eeg_classification_full_v2.tex
+!manuscript/SourceHanSansCN-Regular.otf
+
+# Extra figures not in report
+figures/fig1_timecourse.png
+figures/fig2_per_subject.png
+figures/fig9_per_subject_acc.png
+figures/fig10_erd_ers_combined.png
+figures/test_*.png
+
+# Root test files
+test_*.py
+inspect_*.py
+sub001_eeg_preview.png
+
+# Other markdown notes
+*.md
+!README.md
+!README_EEG_UPLOAD.md
+
+# LaTeX aux files
+manuscript/*.aux
+manuscript/*.log
+manuscript/*.out
+manuscript/*.toc
+manuscript/*.synctex.gz
+manuscript/*.html
